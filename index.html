@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TODO</title>
+  <style>
+    :root {
+      --primary:      #6c63ff;
+      --primary-dk:   #5a52d5;
+      --high:         #f56565;
+      --medium:       #ed8936;
+      --low:          #48bb78;
+      --text:         #2d3748;
+      --muted:        #a0aec0;
+      --border:       #e2e8f0;
+      --bg-row:       #f7fafc;
+      --radius:       14px;
+      --shadow:       0 8px 32px rgba(108,99,255,.18), 0 2px 8px rgba(0,0,0,.08);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 48px 16px 64px;
+    }
+
+    /* ── App container ── */
+    .app { width: 100%; max-width: 580px; }
+
+    /* ── Header ── */
+    .header {
+      text-align: center;
+      margin-bottom: 28px;
+      color: #fff;
+    }
+    .header h1 {
+      font-size: 2.6rem;
+      font-weight: 800;
+      letter-spacing: -1px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .header h1 .check-icon {
+      width: 44px; height: 44px;
+      background: rgba(255,255,255,.22);
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .header h1 .check-icon svg { width: 24px; height: 24px; stroke: #fff; }
+    .header p {
+      margin-top: 8px;
+      font-size: 0.92rem;
+      opacity: .8;
+      font-weight: 400;
+    }
+
+    /* ── Card ── */
+    .card {
+      background: #fff;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    /* ── Input section ── */
+    .input-section {
+      padding: 20px 20px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .input-row { display: flex; gap: 8px; }
+    .task-input {
+      flex: 1;
+      padding: 11px 14px;
+      border: 2px solid var(--border);
+      border-radius: 9px;
+      font-size: 0.95rem;
+      color: var(--text);
+      transition: border-color .2s;
+      outline: none;
+    }
+    .task-input::placeholder { color: var(--muted); }
+    .task-input:focus { border-color: var(--primary); }
+    .add-btn {
+      padding: 11px 20px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 9px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background .15s, transform .1s;
+    }
+    .add-btn:hover  { background: var(--primary-dk); }
+    .add-btn:active { transform: scale(.96); }
+
+    /* Priority selector */
+    .priority-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    .priority-label { font-size: .8rem; color: var(--muted); font-weight: 600; }
+    .p-btn {
+      padding: 3px 12px;
+      border-radius: 20px;
+      border: 1.5px solid transparent;
+      font-size: .78rem;
+      font-weight: 700;
+      cursor: pointer;
+      background: transparent;
+      transition: all .15s;
+    }
+    .p-btn.high   { color: var(--high);   border-color: var(--high); }
+    .p-btn.medium { color: var(--medium); border-color: var(--medium); }
+    .p-btn.low    { color: var(--low);    border-color: var(--low); }
+    .p-btn.high.sel   { background: var(--high);   color: #fff; }
+    .p-btn.medium.sel { background: var(--medium); color: #fff; }
+    .p-btn.low.sel    { background: var(--low);    color: #fff; }
+
+    /* ── Stats bar ── */
+    .stats-bar {
+      display: flex;
+      gap: 16px;
+      padding: 10px 20px;
+      background: var(--bg-row);
+      border-bottom: 1px solid var(--border);
+    }
+    .stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex: 1;
+    }
+    .stat-num {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1;
+    }
+    .stat-label { font-size: .72rem; color: var(--muted); font-weight: 500; margin-top: 2px; }
+
+    /* ── Todo list ── */
+    #todo-list { min-height: 120px; }
+
+    .todo-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 20px;
+      border-bottom: 1px solid var(--border);
+      border-left: 3px solid transparent;
+      transition: background .12s;
+      position: relative;
+    }
+    .todo-item:last-child { border-bottom: none; }
+    .todo-item:hover { background: var(--bg-row); }
+    .todo-item.priority-high   { border-left-color: var(--high); }
+    .todo-item.priority-medium { border-left-color: var(--medium); }
+    .todo-item.priority-low    { border-left-color: var(--low); }
+    .todo-item.completed .todo-text {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    /* Checkbox */
+    .checkbox {
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      transition: all .18s;
+    }
+    .checkbox:hover { border-color: var(--primary); }
+    .checkbox.checked { background: var(--primary); border-color: var(--primary); }
+    .checkbox svg { width: 11px; height: 11px; stroke: #fff; display: none; }
+    .checkbox.checked svg { display: block; }
+
+    /* Text & edit input */
+    .todo-text {
+      flex: 1;
+      font-size: .94rem;
+      color: var(--text);
+      word-break: break-word;
+      cursor: default;
+      line-height: 1.4;
+    }
+    .edit-input {
+      flex: 1;
+      padding: 4px 9px;
+      border: 2px solid var(--primary);
+      border-radius: 7px;
+      font-size: .94rem;
+      color: var(--text);
+      outline: none;
+    }
+
+    /* Priority dot */
+    .p-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .p-dot.priority-high   { background: var(--high); }
+    .p-dot.priority-medium { background: var(--medium); }
+    .p-dot.priority-low    { background: var(--low); }
+
+    /* Delete button */
+    .del-btn {
+      width: 28px; height: 28px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      color: #cbd5e0;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      transition: all .15s;
+      opacity: 0;
+    }
+    .todo-item:hover .del-btn { opacity: 1; }
+    .del-btn:hover { background: #fff5f5; color: var(--high); }
+    .del-btn svg { width: 14px; height: 14px; }
+
+    /* Edit hint */
+    .edit-hint {
+      position: absolute;
+      right: 52px;
+      font-size: .68rem;
+      color: var(--muted);
+      opacity: 0;
+      pointer-events: none;
+      white-space: nowrap;
+      transition: opacity .15s;
+    }
+    .todo-item:hover:not(.completed) .edit-hint { opacity: 1; }
+
+    /* ── Footer ── */
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-row);
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .footer-count { font-size: .8rem; color: var(--muted); white-space: nowrap; }
+    .filter-group { display: flex; gap: 3px; }
+    .f-btn {
+      padding: 5px 11px;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      font-size: .8rem;
+      cursor: pointer;
+      background: transparent;
+      color: var(--muted);
+      transition: all .13s;
+      font-weight: 500;
+    }
+    .f-btn:hover { background: #fff; border-color: var(--border); }
+    .f-btn.active {
+      background: #fff;
+      border-color: var(--primary);
+      color: var(--primary);
+      font-weight: 700;
+    }
+    .clear-btn {
+      font-size: .8rem;
+      color: var(--muted);
+      background: none;
+      border: none;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color .13s;
+    }
+    .clear-btn:hover { color: var(--high); }
+
+    /* ── Empty state ── */
+    .empty-state {
+      padding: 48px 20px;
+      text-align: center;
+      color: var(--muted);
+    }
+    .empty-state .empty-icon { font-size: 3rem; margin-bottom: 12px; }
+    .empty-state p { font-size: .9rem; line-height: 1.6; }
+
+    /* ── Toast ── */
+    #toast {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #2d3748;
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-size: .88rem;
+      opacity: 0;
+      transition: opacity .25s, transform .25s;
+      pointer-events: none;
+      z-index: 100;
+      white-space: nowrap;
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+
+    <!-- Header -->
+    <div class="header">
+      <h1>
+        <span class="check-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+        </span>
+        TODO
+      </h1>
+      <p>タスクを整理して、毎日をスッキリさせよう</p>
+    </div>
+
+    <div class="card">
+
+      <!-- Input -->
+      <div class="input-section">
+        <div class="input-row">
+          <input id="task-input" type="text" class="task-input"
+                 placeholder="新しいタスクを入力..." autocomplete="off">
+          <button class="add-btn" onclick="handleAdd()">追加</button>
+        </div>
+        <div class="priority-row">
+          <span class="priority-label">優先度:</span>
+          <button class="p-btn high"   data-p="high"   onclick="selectPriority('high')">高</button>
+          <button class="p-btn medium sel" data-p="medium" onclick="selectPriority('medium')">中</button>
+          <button class="p-btn low"    data-p="low"    onclick="selectPriority('low')">低</button>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-bar">
+        <div class="stat">
+          <span class="stat-num" id="stat-total">0</span>
+          <span class="stat-label">合計</span>
+        </div>
+        <div class="stat">
+          <span class="stat-num" id="stat-active" style="color:#ed8936">0</span>
+          <span class="stat-label">未完了</span>
+        </div>
+        <div class="stat">
+          <span class="stat-num" id="stat-done" style="color:#48bb78">0</span>
+          <span class="stat-label">完了</span>
+        </div>
+      </div>
+
+      <!-- List -->
+      <div id="todo-list"></div>
+
+      <!-- Footer -->
+      <div class="footer">
+        <span class="footer-count" id="footer-count"></span>
+        <div class="filter-group">
+          <button class="f-btn active" data-f="all"       onclick="setFilter('all')">全て</button>
+          <button class="f-btn"        data-f="active"    onclick="setFilter('active')">未完了</button>
+          <button class="f-btn"        data-f="completed" onclick="setFilter('completed')">完了</button>
+        </div>
+        <button class="clear-btn" id="clear-btn" onclick="clearCompleted()" style="display:none">
+          完了を削除
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    // ── State ──────────────────────────────────────────────
+    let todos    = [];
+    let filter   = 'all';
+    let selPrio  = 'medium';
+    let editId   = null;
+
+    // ── Persistence ────────────────────────────────────────
+    function save() {
+      localStorage.setItem('todos_v1', JSON.stringify(todos));
+    }
+    function load() {
+      try { todos = JSON.parse(localStorage.getItem('todos_v1')) || []; }
+      catch { todos = []; }
+    }
+
+    // ── Helpers ────────────────────────────────────────────
+    function uid() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2);
+    }
+    function esc(s) {
+      return s.replace(/&/g,'&amp;').replace(/</g,'&lt;')
+              .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    // ── Actions ────────────────────────────────────────────
+    function handleAdd() {
+      const input = document.getElementById('task-input');
+      const text  = input.value.trim();
+      if (!text) { input.focus(); return; }
+      todos.unshift({ id: uid(), text, completed: false, priority: selPrio });
+      save();
+      input.value = '';
+      input.focus();
+      render();
+      toast('タスクを追加しました');
+    }
+
+    function toggleTodo(id) {
+      const t = todos.find(t => t.id === id);
+      if (!t) return;
+      t.completed = !t.completed;
+      save();
+      render();
+    }
+
+    function deleteTodo(id) {
+      todos = todos.filter(t => t.id !== id);
+      save();
+      render();
+      toast('タスクを削除しました');
+    }
+
+    function startEdit(id) {
+      editId = id;
+      render();
+      const el = document.getElementById('edit-' + id);
+      if (el) { el.focus(); el.select(); }
+    }
+
+    function commitEdit(id, value) {
+      const t = todos.find(t => t.id === id);
+      if (t && value.trim()) { t.text = value.trim(); save(); }
+      editId = null;
+      render();
+    }
+
+    function cancelEdit() { editId = null; render(); }
+
+    function clearCompleted() {
+      const n = todos.filter(t => t.completed).length;
+      todos = todos.filter(t => !t.completed);
+      save();
+      render();
+      toast(`${n}件の完了タスクを削除しました`);
+    }
+
+    function setFilter(f) { filter = f; render(); }
+
+    function selectPriority(p) {
+      selPrio = p;
+      document.querySelectorAll('.p-btn').forEach(b => {
+        b.classList.toggle('sel', b.dataset.p === p);
+      });
+    }
+
+    // ── Render ─────────────────────────────────────────────
+    function render() {
+      const total  = todos.length;
+      const done   = todos.filter(t => t.completed).length;
+      const active = total - done;
+
+      // Stats
+      document.getElementById('stat-total').textContent  = total;
+      document.getElementById('stat-active').textContent = active;
+      document.getElementById('stat-done').textContent   = done;
+
+      // Footer count
+      document.getElementById('footer-count').textContent =
+        `${active} 件未完了`;
+
+      // Clear button
+      document.getElementById('clear-btn').style.display =
+        done > 0 ? '' : 'none';
+
+      // Filter buttons
+      document.querySelectorAll('.f-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.f === filter);
+      });
+
+      // Filtered list
+      const filtered = todos.filter(t => {
+        if (filter === 'active')    return !t.completed;
+        if (filter === 'completed') return  t.completed;
+        return true;
+      });
+
+      const list = document.getElementById('todo-list');
+
+      if (filtered.length === 0) {
+        const msgs = {
+          all:       { icon: '📋', text: 'タスクを追加してみましょう！<br>上のフォームから入力できます。' },
+          active:    { icon: '🎉', text: '未完了のタスクはありません！<br>お疲れ様でした！' },
+          completed: { icon: '📂', text: '完了したタスクはまだありません。' },
+        };
+        const m = msgs[filter];
+        list.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">${m.icon}</div>
+            <p>${m.text}</p>
+          </div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(t => {
+        const isEditing = editId === t.id;
+        const pLabel = { high:'高', medium:'中', low:'低' }[t.priority] || '中';
+        return `
+          <div class="todo-item ${t.completed ? 'completed' : ''} priority-${t.priority}"
+               data-id="${t.id}">
+            <button class="checkbox ${t.completed ? 'checked' : ''}"
+                    onclick="toggleTodo('${t.id}')"
+                    title="${t.completed ? '未完了に戻す' : '完了にする'}">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="3"
+                   stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+            </button>
+            ${isEditing
+              ? `<input id="edit-${t.id}" class="edit-input" value="${esc(t.text)}"
+                   onblur="commitEdit('${t.id}', this.value)"
+                   onkeydown="if(event.key==='Enter')commitEdit('${t.id}',this.value);
+                              if(event.key==='Escape')cancelEdit();">`
+              : `<span class="todo-text"
+                       ondblclick="startEdit('${t.id}')"
+                       title="ダブルクリックで編集">${esc(t.text)}</span>
+                 <span class="edit-hint">ダブルクリックで編集</span>`
+            }
+            <span class="p-dot priority-${t.priority}" title="優先度: ${pLabel}"></span>
+            <button class="del-btn" onclick="deleteTodo('${t.id}')" title="削除">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"/>
+                <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a1 1 0 011-1h4a1 1 0 011 1v2"/>
+              </svg>
+            </button>
+          </div>`;
+      }).join('');
+    }
+
+    // ── Keyboard shortcut on input ─────────────────────────
+    document.getElementById('task-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') handleAdd();
+    });
+
+    // ── Boot ───────────────────────────────────────────────
+    load();
+    render();
+  </script>
+</body>
+</html>
